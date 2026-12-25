@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>STRAIT COMMAND — Tactical City Simulator</title>
+<style>
+:root{--bg:#07111d;--panel:rgba(9,20,34,.88);--line:rgba(95,177,214,.25);--cyan:#50d9ff;--blue:#5aa9ff;--red:#ff657b;--muted:#8da6b9;--green:#5af0c0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06101b;color:#e7f5ff;font-family:Inter,Segoe UI,Arial,sans-serif}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.5) 100%);z-index:1}
+header{position:absolute;z-index:3;left:14px;right:14px;top:12px;display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.brand,.stat,.panel,.bottom{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 10px 35px #0006}
+.brand{padding:10px 14px;min-width:190px;border-radius:12px;display:flex;flex-direction:column;justify-content:center}
+.brand b{letter-spacing:2px;color:#dff8ff;font-size:13px}.brand small{color:var(--muted);font-size:9px;letter-spacing:1.5px;margin-top:4px}
+.stat{border-radius:10px;padding:8px 12px;min-width:90px;display:flex;flex-direction:column;justify-content:center}
+.stat span{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}.stat strong{font-size:16px;margin-top:3px;font-variant-numeric:tabular-nums}
+#right{position:absolute;z-index:3;right:14px;top:100px;width:255px;max-height:calc(100% - 225px);overflow:auto}
+.panel{border-radius:13px;padding:13px;margin-bottom:10px}
+.panel h3{margin:0 0 10px;font-size:11px;letter-spacing:1.5px;color:#a8d9ed;text-transform:uppercase}
+.muted{color:var(--muted);font-size:11px;line-height:1.5}
+.row{display:flex;gap:7px;align-items:center;justify-content:space-between;margin:7px 0;font-size:11px}
+.pill{font-size:9px;padding:4px 7px;border-radius:99px;background:#123147;color:#7fe2ff;border:1px solid #2b718c}
+button{font:inherit;color:#dff7ff;background:linear-gradient(180deg,#142b40,#0b1c2c);border:1px solid #28506a;border-radius:9px;padding:9px 10px;cursor:pointer;transition:.18s ease;box-shadow:inset 0 1px #ffffff0b}
+button:hover{border-color:#5edfff;box-shadow:0 0 14px #36cfff55,inset 0 0 12px #36cfff22}
+button:active{transform:scale(.97)}
+button.active{color:white;border-color:var(--cyan);background:linear-gradient(180deg,#14617a,#10364e);box-shadow:0 0 18px #30cfff88,inset 0 0 14px #55e6ff33}
+button.red.active{border-color:var(--red);background:linear-gradient(180deg,#762d43,#3b1c2c);box-shadow:0 0 18px #ff526b77}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#bottom{position:absolute;z-index:3;left:14px;right:14px;bottom:12px}
+.bottom{border-radius:14px;padding:9px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tabs,.tools{display:flex;gap:7px;flex-wrap:wrap}
+.tab{min-width:100px;font-size:10px;letter-spacing:.5px}
+#catalog{position:absolute;z-index:5;left:14px;bottom:83px;width:min(470px,calc(100% - 28px));max-height:45vh;overflow:auto;display:none}
+#catalog.open{display:block}
+#catalogList{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.unit{padding:8px;border:1px solid #24475d;border-radius:8px;background:#0b1b2a;font-size:10px;display:flex;justify-content:space-between;gap:6px}
+.unit small{color:var(--muted)}
+#toast{position:absolute;z-index:8;left:50%;top:88px;transform:translateX(-50%);background:#0c2638;border:1px solid #45b9dc;border-radius:99px;padding:9px 15px;font-size:11px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+#legend{position:absolute;z-index:2;left:18px;top:112px;color:#b8d5e5;font-size:10px;line-height:1.8;text-shadow:0 2px 6px #000}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+#mobileHint{display:none}
+.vehicle-label{font-size:9px;color:#d9f6ff;text-shadow:0 1px 5px #000}
+
+@media(max-width:760px){
+ header{left:8px;right:8px;top:8px;gap:5px}.brand{min-width:125px;padding:7px 9px}.brand b{font-size:10px}.brand small{font-size:7px}
+ .stat{min-width:65px;padding:6px 8px}.stat strong{font-size:13px}.stat span{font-size:8px}
+ #right{top:112px;right:8px;width:185px;max-height:calc(100% - 220px)}.panel{padding:9px}.panel h3{font-size:9px}
+ #legend{top:auto;bottom:92px;left:12px;font-size:9px}
+ #bottom{left:8px;right:8px;bottom:8px}.bottom{padding:7px}.tab{min-width:0;padding:8px;font-size:9px}
+ #catalog{left:8px;bottom:78px;width:calc(100% - 16px);max-height:42vh}
+ #mobileHint{display:block}
+}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas><div class="vignette"></div>
+<header>
+ <div class="brand"><b>STRAIT COMMAND</b><small>ENGINEERING & RESILIENCE SIMULATOR</small></div>
+ <div class="stat"><span>Бюджет</span><strong id="budget">12 500</strong></div>
+ <div class="stat"><span>Цілісність</span><strong id="integrity">100%</strong></div>
+ <div class="stat"><span>Хвиля</span><strong id="wave">01</strong></div>
+ <div class="stat"><span>Цілі</span><strong id="targets">03</strong></div>
+ <div class="stat"><span>Без світла</span><strong id="blackout">0%</strong></div>
+ <div class="stat"><span>Міст</span><strong id="bridge">100%</strong></div>
+</header>
+<div id="legend">
+ <div><i class="dot" style="background:#57c7ff"></i>Blue — захист / служби</div>
+ <div><i class="dot" style="background:#ff657b"></i>Red — умовні цілі симуляції</div>
+ <div><i class="dot" style="background:#ffd36c"></i>Інфраструктура</div>
+ <div id="mobileHint">Перетягування — огляд · щипок — масштаб</div>
+</div>
+<div id="right">
+ <div class="panel">
+  <h3>Центр управління</h3>
+  <div class="row"><span>Стан міста</span><b class="pill" id="cityState">СТАБІЛЬНО</b></div>
+  <div class="row"><span>Енергомережа</span><b id="powerState">ONLINE</b></div>
+  <div class="row"><span>Логістика</span><b id="logistics">НОРМА</b></div>
+  <div class="row"><span>Залізниця</span><b id="railState">РУХ</b></div>
+  <div class="row"><span>Служби</span><b id="serviceState">ЧЕРГУВАННЯ</b></div>
+  <div class="actions">
+   <button id="waveBtn">Наступна хвиля</button><button id="repairBtn">Ремонт мосту</button>
+   <button id="powerBtn">Відновити ТП</button><button id="pauseBtn">Пауза</button>
+   <button id="trafficBtn">Трафік: УВІМК.</button><button id="eventBtn">Подія міста</button>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>Обрана одиниця</h3>
+  <div id="selectedName" style="font-weight:700;font-size:13px">Огляд міста</div>
+  <p class="muted" id="selectedInfo">Торкніться об'єкта на карті, щоб переглянути його стан. Це абстрактний ігровий симулятор.</p>
+  <div class="actions"><button id="protectBtn">Захистити сектор</button><button id="inspectBtn">Деталі</button></div>
+ </div>
+ <div class="panel">
+  <h3>Сценарій</h3>
+  <div class="row"><span>Режим</span><b class="pill">SANDBOX</b></div>
+  <div class="muted">Випробування міської стійкості, енергомережі, транспортних зв'язків і рятувальних служб.</div>
+ </div>
+</div>
+<div id="catalog" class="panel">
+ <div class="row"><h3 style="margin:0">Каталог одиниць</h3><button id="closeCatalog">Закрити</button></div>
+ <div class="row"><button class="active" id="blueFilter">BLUE</button><button class="red" id="redFilter">RED</button><button id="allFilter">УСІ</button></div>
+ <div id="catalogList"></div>
+</div>
+<div id="toast"></div>
+<div id="bottom"><div class="bottom">
+ <div class="tabs">
+  <button class="tab active" data-tab="Економіка">◈ Економіка</button>
+  <button class="tab" data-tab="Підрозділи">▦ Підрозділи</button>
+  <button class="tab" data-tab="Авиація">⌁ Авіація</button>
+  <button class="tab" data-tab="Наука">✧ Наука</button>
+ </div>
+ <div class="tools"><button id="catalogBtn">Каталог техніки</button><button id="viewBtn">3D: УВІМК.</button><button id="followBtn">Супровід: ВИМК.</button><button id="saveBtn">Зберегти</button><button id="loadBtn">Завантажити</button><button id="resetBtn">Перезапуск</button></div>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9b4);scene.fog=new THREE.FogExp2(0x91a9b4,.0024);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,1400);camera.position.set(105,115,145);
+const controls={target:new THREE.Vector3(0,0,0),yaw:0.63,pitch:.62,dist:220,drag:false,lastX:0,lastY:0};
+const hemi=new THREE.HemisphereLight(0xc8e8ff,0x283c42,2.0);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe0b6,2.5);sun.position.set(-100,180,90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const waterMat=new THREE.MeshStandardMaterial({color:0x245b70,roughness:.3,metalness:.25});
+const groundMat=mat(0x687c68),roadMat=mat(0x303b43,.95),concrete=mat(0x77838a),glass= new THREE.MeshStandardMaterial({color:0x527d91,roughness:.25,metalness:.55});
+const city=new THREE.Group();scene.add(city);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(900,520,1,1),waterMat);water.rotation.x=-Math.PI/2;water.position.set(0,-1.2,0);scene.add(water);
+function land(x,z,w,d,color=0x667c67){let o=new THREE.Mesh(new THREE.BoxGeometry(w,5,d),mat(color));o.position.set(x,-2.7,z);o.receiveShadow=true;city.add(o);return o}
+land(-155,0,250,410);land(170,0,230,410);land(-8,-240,900,130,0x536c61);land(-5,245,900,120,0x536c61);
+function road(x,z,w,d,rot=0){let o=new THREE.Mesh(new THREE.BoxGeometry(w,.25,d),roadMat);o.position.set(x,.05,z);o.rotation.y=rot;city.add(o);return o}
+road(-150,0,220,12);road(165,0,210,12);road(-150,-80,12,230);road(165,80,12,230);
+road(0,0,340,18);
+const bridgeGroup=new THREE.Group();scene.add(bridgeGroup);
+const deckMat=mat(0x596a75,.65,.35),pylonMat=mat(0x8d9ca2,.7,.2);
+const spanMeshes=[];
+for(let i=0;i<9;i++){
+ let x=-150+i*37.5;
+ let deck=new THREE.Mesh(new THREE.BoxGeometry(37.5,2.2,22),deckMat);deck.position.set(x,13,0);deck.castShadow=true;deck.receiveShadow=true;bridgeGroup.add(deck);
+ let body=new THREE.Mesh(new THREE.BoxGeometry(3,15,28),pylonMat);body.position.set(x+18.5,5,0);body.castShadow=true;bridgeGroup.add(body);
+ spanMeshes.push({deck,pylon:body,hp:100,collapsed:false});
+}
+let rail=new THREE.Mesh(new THREE.BoxGeometry(340,.45,3),mat(0x9caab0,.35,.6));rail.position.set(0,14.3,-6);bridgeGroup.add(rail);
+for(let x=-165;x<170;x+=7){let tie=new THREE.Mesh(new THREE.BoxGeometry(1,.35,4),mat(0x493d35));tie.position.set(x,14.1,-6);bridgeGroup.add(tie)}
+// Bridge cables
+for(let side of [-1,1]){let curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-170,55,side*12),new THREE.Vector3(-85,75,side*12),new THREE.Vector3(0,82,side*12),new THREE.Vector3(85,75,side*12),new THREE.Vector3(170,55,side*12)]);let cable=new THREE.Mesh(new THREE.TubeGeometry(curve,90,.7,8,false),mat(0x9fb3b9,.4,.7));bridgeGroup.add(cable)}
+for(let x=-145;x<=145;x+=37.5){let tower=new THREE.Mesh(new THREE.BoxGeometry(2,60,2),pylonMat);tower.position.set(x,32,0);bridgeGroup.add(tower)}
+// Districts and buildings
+const buildings=[];
+function building(x,z,w,h,d,type='res',color){
+ const base=color??(type==='tower'?0x526b79:type==='industrial'?0x8a8172:0x9a9b91);
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(base,.82,type==='tower'?.25:0));
+ mesh.position.set(x,h/2,z);mesh.castShadow=true;mesh.receiveShadow=true;city.add(mesh);
+ if(type==='tower'){
+  const winmat=new THREE.MeshStandardMaterial({color:0x8bc8d9,emissive:0x254b5c,emissiveIntensity:.28,roughness:.25,metalness:.35});
+  for(let y=5;y<h-2;y+=5){for(let xx=-w/2+2;xx<w/2-1;xx+=3){let win=new THREE.Mesh(new THREE.BoxGeometry(.9,2,.12),winmat);win.position.set(x+xx,y,z+d/2+.07);city.add(win)}}
+  let roof=new THREE.Mesh(new THREE.BoxGeometry(w*.35,2,d*.35),concrete);roof.position.set(x,h+1,z);city.add(roof)
+ }else{
+  for(let y=4;y<h-1;y+=5){let stripe=new THREE.Mesh(new THREE.BoxGeometry(w*.82,.35,d+.08),mat(0xb6b8ae));stripe.position.set(x,y,z);city.add(stripe)}
+ }
+ buildings.push({mesh,type,hp:100,zone:type==='tower'?'Діловий центр':'Міський сектор'});
+}
+for(let x=-245;x<-70;x+=22)for(let z=-150;z<155;z+=24)building(x,z,14,12+Math.random()*18,15,'res');
+for(let x=80;x<250;x+=23)for(let z=-145;z<150;z+=24)building(x,z,15,12+Math.random()*18,16,'res');
+for(let x=-65;x<65;x+=19)for(let z=-120;z<120;z+=23)building(x,z,13,35+Math.random()*55,14,'tower');
+for(let i=0;i<18;i++){let x=-250+Math.random()*500,z=-185+Math.random()*370;if(Math.abs(x)<75&&Math.abs(z)<125)continue;building(x,z,15+Math.random()*14,7+Math.random()*10,12,'industrial')}
+function tree(x,z){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.45,.7,4,7),mat(0x574536));trunk.position.set(x,2,z);city.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(3+Math.random()*2,1),mat(0x3e7057));crown.position.set(x,5,z);crown.scale.y=1.35;city.add(crown)}
+for(let i=0;i<180;i++){let x=-270+Math.random()*540,z=-205+Math.random()*410;if(Math.abs(x)<75&&Math.abs(z)<130)continue;tree(x,z)}
+// port cranes and tanks
+for(let i=0;i<6;i++){let x=215+i*7,z=-190;let tank=new THREE.Mesh(new THREE.CylinderGeometry(5,5,10,20),mat(0x8b8173,.6,.3));tank.position.set(x,5,z);city.add(tank);let roof=new THREE.Mesh(new THREE.CylinderGeometry(5,5,.5,20),mat(0xb5a58c));roof.position.set(x,10,z);city.add(roof)}
+for(let i=0;i<4;i++){let crane=new THREE.Group();let mast=new THREE.Mesh(new THREE.BoxGeometry(2,35,2),mat(0xd4a65d));mast.position.y=17;crane.add(mast);let arm=new THREE.Mesh(new THREE.BoxGeometry(30,2,2),mat(0xd4a65d));arm.position.set(12,32,0);crane.add(arm);crane.position.set(205+i*18,0,160);city.add(crane)}
+// distant hills
+for(let i=0;i<32;i++){let hill=new THREE.Mesh(new THREE.ConeGeometry(35+Math.random()*35,45+Math.random()*55,7),mat(0x61766d));hill.position.set(-430+i*28,-2,-300-Math.random()*45);scene.add(hill)}
+// small islands
+for(let i=0;i<5;i++){let isl=new THREE.Mesh(new THREE.CylinderGeometry(18+Math.random()*10,25,6,20),groundMat);isl.position.set(-35+i*22,-1,-180-Math.random()*20);scene.add(isl);for(let j=0;j<8;j++)tree(-35+i*22+(Math.random()-.5)*22,-180+(Math.random()-.5)*18)}
+// aircraft/drone abstract targets
+const targets=[];const blueUnits=[];const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
+function makeMarker(color,r=2){let g=new THREE.Group();let core=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(color,.3,.35));g.add(core);let ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.7,.18,6,28),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;g.add(ring);scene.add(g);return g}
+function addTarget(){let m=makeMarker(0xff657b,2.2);m.position.set(-270,65,-120+Math.random()*240);targets.push({mesh:m,phase:Math.random()*6.28,speed:.12+Math.random()*.08,alive:true});}
+for(let i=0;i<3;i++)addTarget();
+for(let i=0;i<7;i++){let m=makeMarker(0x55c9ff,1.8);m.position.set(-180+i*55,3,-45+(i%2)*90);blueUnits.push(m)}
+// selectable landmarks
+const landmarkMeshes=[...spanMeshes.map(s=>s.deck),...buildings.slice(0,25).map(b=>b.mesh),...targets.map(t=>t.mesh)];
+let selected=null,paused=false,view3d=true,filter='all',budget=12500,integrity=100,bridgeHP=100,blackout=0,wave=1,protected=false;
+function toast(t){let e=document.querySelector('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.remove('show'),1900)}
+function updateHUD(){document.querySelector('#budget').textContent=budget.toLocaleString('uk-UA');document.querySelector('#integrity').textContent=Math.round(integrity)+'%';document.querySelector('#wave').textContent=String(wave).padStart(2,'0');document.querySelector('#targets').textContent=targets.filter(t=>t.alive).length.toString().padStart(2,'0');document.querySelector('#blackout').textContent=blackout+'%';document.querySelector('#bridge').textContent=Math.round(bridgeHP)+'%';document.querySelector('#powerState').textContent=blackout?'PARTIAL':'ONLINE';document.querySelector('#cityState').textContent=integrity<70?'УВАГА':'СТАБІЛЬНО';document.querySelector('#logistics').textContent=bridgeHP<55?'ПОРУШЕНО':'НОРМА';if(typeof setRailStatus==='function')setRailStatus()}
+let followCamera=false;let selectedPoint=new THREE.Vector3(0,0,0);\nfunction selectObject(obj){selected=obj;document.querySelector('#selectedName').textContent=obj?.name||'Огляд міста';document.querySelector('#selectedInfo').textContent=obj?.info||'Торкніться об’єкта на карті, щоб переглянути його стан. Це абстрактний ігровий симулятор.'}
+function damageBridge(){let s=spanMeshes.find(x=>!x.collapsed);if(!s)return;s.hp=0;s.collapsed=true;s.deck.position.y=-18;s.deck.rotation.z=.18;s.pylon.position.y=-1;bridgeHP=Math.max(0,bridgeHP-18);integrity=Math.max(0,integrity-3);if(bridgeHP<55)toast('Подія: розрив логістики');updateHUD()}
+document.querySelector('#waveBtn').onclick=()=>{wave++;addTarget();addTarget();budget+=250;toast('Нова умовна хвиля сценарію');updateHUD()};
+document.querySelector('#repairBtn').onclick=()=>{if(budget<500){toast('Недостатньо бюджету');return}budget-=500;bridgeHP=Math.min(100,bridgeHP+20);let s=spanMeshes.find(x=>x.collapsed);if(s){s.collapsed=false;s.hp=100;s.deck.position.y=13;s.deck.rotation.z=0;s.pylon.position.y=5}toast('Міст відремонтовано');updateHUD()};
+document.querySelector('#powerBtn').onclick=()=>{if(budget<350){toast('Недостатньо бюджету');return}budget-=350;blackout=0;toast('Енергопостачання відновлено');updateHUD()};
+document.querySelector('#pauseBtn').onclick=e=>{paused=!paused;e.target.classList.toggle('active',paused);e.target.textContent=paused?'Продовжити':'Пауза'};
+document.querySelector('#protectBtn').onclick=e=>{protected=!protected;e.target.classList.toggle('active',protected);toast(protected?'Сектор переведено в режим захисту':'Режим захисту вимкнено')};
+document.querySelector('#inspectBtn').onclick=()=>toast(selected?'Дані об’єкта оновлено':'Оберіть об’єкт на карті');
+document.querySelector('#viewBtn').onclick=e=>{view3d=!view3d;e.target.textContent='3D: '+(view3d?'УВІМК.':'ВИМК.');e.target.classList.toggle('active',!view3d);camera.position.y=view3d?Math.max(camera.position.y,45):Math.max(25,camera.position.y*.55)};
+document.querySelector('#resetBtn').onclick=()=>location.reload();
+document.querySelector('#catalogBtn').onclick=()=>document.querySelector('#catalog').classList.toggle('open');
+document.querySelector('#closeCatalog').onclick=()=>document.querySelector('#catalog').classList.remove('open');
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');toast('Відкрито розділ: '+b.dataset.tab);if(b.dataset.tab==='Підрозділи'||b.dataset.tab==='Авиація')document.querySelector('#catalog').classList.add('open')});
+const catalog = [
+['SAMP/T','blue','ППО'],['Patriot','blue','ППО'],['IRIS-T SLM','blue','ППО'],['NASAMS','blue','ППО'],['HAWK (MIM-23)','blue','ППО'],['С-125М1 «Печора»','blue','ППО'],['Оса-АКМ','blue','ППО'],['«Корал»','blue','ППО'],['«Шершень»','blue','ППО'],['Skynex','blue','ППО'],['Stormer HVM','blue','ППО'],['VAMPIRE','blue','ППО'],['Gepard','blue','ППО'],['Тунгуска (2К22)','blue','ППО'],['ЗСУ-23-4 «Шилка»','blue','ППО'],['ЗУ-23-2','blue','ППО'],['Мобільні вогневі групи','blue','ППО'],['Ігла (9К38)','blue','ППО'],['FIM-92 Stinger','blue','ППО'],
+['Alexa Spatium','blue','Перехоплювач'],['Octopus-100','blue','Перехоплювач'],['LITAVR','blue','Перехоплювач'],['UEB-1','blue','Перехоплювач'],['JEDI Shahed Hunter','blue','Перехоплювач'],['STRILA','blue','Перехоплювач'],['BUREWIY','blue','Перехоплювач'],['ZIRKA','blue','Перехоплювач'],['Sting','blue','Перехоплювач'],['Bullet','blue','Перехоплювач'],['D1L-DUCK','blue','Перехоплювач'],['P1-SUN','blue','Перехоплювач'],
+['F-16','blue','Авіація'],['Mirage 2000','blue','Авіація'],['МіГ-29','blue','Авіація'],['Mi-24','blue','Авіація'],['Mi-8','blue','Авіація'],['«Гроза-М»','blue','Флот / інше'],['Морський дрон','blue','Флот'],
+['BGM-109 Tomahawk','blue','Ракети / БПЛА'],['AGM-158 JASSM-ER','blue','Ракети / БПЛА'],['Taurus KEPD 350','blue','Ракети / БПЛА'],['RGM-84 Harpoon','blue','Ракети / БПЛА'],['Нептун','blue','Ракети / БПЛА'],['Storm Shadow','blue','Ракети / БПЛА'],['Сапсан','blue','Ракети / БПЛА'],['Вільха-М','blue','Ракети / БПЛА'],['ATACMS','blue','Ракети / БПЛА'],['FP-7','blue','Ракети / БПЛА'],['FP-9','blue','Ракети / БПЛА'],['AASM-250 Hammer','blue','Ракети / БПЛА'],['JDAM-ER','blue','Ракети / БПЛА'],['GBU-39 SDB','blue','Ракети / БПЛА'],['Вирівнювач','blue','Ракети / БПЛА'],['Барс','blue','Ракети / БПЛА'],['Рута Block 2','blue','Ракети / БПЛА'],['UJ-25 Skyline','blue','Ракети / БПЛА'],['Рута','blue','Ракети / БПЛА'],['Паляниця','blue','Ракети / БПЛА'],['Пекло','blue','Ракети / БПЛА'],['Фламінго','blue','Ракети / БПЛА'],['FP-2','blue','Ракети / БПЛА'],['FP-1','blue','Ракети / БПЛА'],['Лютий (Ан-196)','blue','Ракети / БПЛА'],['Бобер','blue','Ракети / БПЛА'],['Булава','blue','Ракети / БПЛА'],['Хорнет','blue','Ракети / БПЛА'],['Shark','blue','Ракети / БПЛА'],['Фурія','blue','Ракети / БПЛА'],['Лелека-100','blue','Ракети / БПЛА'],['Spectator-M','blue','Ракети / БПЛА'],['FPV-дрон','blue','Ракети / БПЛА'],['FPV-коптер','blue','Ракети / БПЛА'],
+['С-500 «Прометей»','red','ППО'],['С-300В','red','ППО'],['С-350 «Витязь»','red','ППО'],['С-400 «Тріумф»','red','ППО'],['С-300','red','ППО'],['Бук-М3','red','ППО'],['Бук-М2','red','ППО'],['2К12 «Куб»','red','ППО'],['Оса-АКМ','red','ППО'],['Тор-М2','red','ППО'],['Панцирь-С1','red','ППО'],['Сосна','red','ППО'],['Стріла-10','red','ППО'],['«Стріла-2»','red','ППО'],['ЗСУ-23-4 «Шилка»','red','ППО'],['Мобільна ЗУ-23-2','red','ППО'],['Мобільні вогневі групи','red','ППО'],['ПЗРК «Верба»','red','ППО'],['Ігла (9К38)','red','ППО'],
+['Ветер ПРО','red','Перехоплювач'],['«Лис2»','red','Перехоплювач'],['ДФ-1 «Росчерк»','red','Перехоплювач'],['«Архангел»','red','Перехоплювач'],['Хант','red','Перехоплювач'],['«Лис»','red','Перехоплювач'],['«Йолка»','red','Перехоплювач'],
+['Су-35С','red','Авіація'],['Су-30СМ','red','Авіація'],['Су-27','red','Авіація'],['Мі-28Н','red','Авіація'],['Ка-52','red','Авіація'],['«Грачонок»','red','Флот'],
+['Сармат','red','Ракети / БПЛА'],['Авангард','red','Ракети / БПЛА'],['Булава','red','Ракети / БПЛА'],['Кедр','red','Ракети / БПЛА'],['Рубеж','red','Ракети / БПЛА'],['Тополь-М','red','Ракети / БПЛА'],['Орешник','red','Ракети / БПЛА'],['Циркон','red','Ракети / БПЛА'],['Кинжал','red','Ракети / БПЛА'],['Буревісник','red','Ракети / БПЛА'],['Х-32','red','Ракети / БПЛА'],['Онікс-М','red','Ракети / БПЛА'],['Іскандер-К','red','Ракети / БПЛА'],['Онікс','red','Ракети / БПЛА'],['Х-58','red','Ракети / БПЛА'],['Х-69','red','Ракети / БПЛА'],['Х-31','red','Ракети / БПЛА'],['Х-101','red','Ракети / БПЛА'],['Х-22','red','Ракети / БПЛА'],['Х-59','red','Ракети / БПЛА'],['Калібр','red','Ракети / БПЛА'],['Х-55','red','Ракети / БПЛА'],['Х-555','red','Ракети / БПЛА'],['Іскандер-М','red','Ракети / БПЛА'],['KN-23','red','Ракети / БПЛА'],['Точка-У','red','Ракети / БПЛА'],['С-400','red','Ракети / БПЛА'],['ФАБ-3000 з УМПК','red','Ракети / БПЛА'],['ФАБ-1500 з УМПК','red','Ракети / БПЛА'],['ФАБ-500 з УМПК','red','Ракети / БПЛА'],['ФАБ-250 з УМПК','red','Ракети / БПЛА'],['Герань-5 К5-К','red','Ракети / БПЛА'],['Герань-2 / Шахед','red','Ракети / БПЛА'],['Гербера','red','Ракети / БПЛА'],['Герань-3','red','Ракети / БПЛА'],['Герань-4','red','Ракети / БПЛА'],['Бандероль','red','Ракети / БПЛА'],['Охотник (С-70)','red','Ракети / БПЛА'],['Ланцет','red','Ракети / БПЛА'],['Італмас','red','Ракети / БПЛА'],['Supercam S350','red','Ракети / БПЛА'],['ZALA','red','Ракети / БПЛА'],['Пародія','red','Ракети / БПЛА'],['Орлан-10','red','Ракети / БПЛА'],['Молнія-1','red','Ракети / БПЛА'],['FPV-дрон','red','Ракети / БПЛА'],['FPV-коптер','red','Ракети / БПЛА']
+];
+function renderCatalog(){let list=document.querySelector('#catalogList');list.innerHTML='';catalog.filter(x=>filter==='all'||x[1]===filter).forEach(x=>{let d=document.createElement('div');d.className='unit';d.innerHTML=`<span>${x[0]}<br><small>${x[2]}</small></span><span class="pill">${x[1].toUpperCase()}</span>`;list.appendChild(d)})}
+document.querySelector('#blueFilter').onclick=()=>{filter='blue';renderCatalog();['blueFilter','redFilter','allFilter'].forEach(x=>document.getElementById(x).classList.toggle('active',x==='blueFilter'))};
+document.querySelector('#redFilter').onclick=()=>{filter='red';renderCatalog();['blueFilter','redFilter','allFilter'].forEach(x=>document.getElementById(x).classList.toggle('active',x==='redFilter'))};
+document.querySelector('#allFilter').onclick=()=>{filter='all';renderCatalog();['blueFilter','redFilter','allFilter'].forEach(x=>document.getElementById(x).classList.toggle('active',x==='allFilter'))};
+renderCatalog();
+
+// --- Stage 2: traffic, rail convoy, emergency response and physical bridge debris ---
+const trafficGroup=new THREE.Group();scene.add(trafficGroup);
+const serviceGroup=new THREE.Group();scene.add(serviceGroup);
+const debrisGroup=new THREE.Group();scene.add(debrisGroup);
+const vehicleMats={
+ car:mat(0x9aaab4,.55,.35),bus:mat(0x3e91a9,.5,.25),
+ train:mat(0xd3dce0,.4,.45),window:mat(0x172d3a,.25,.3),
+ police:mat(0x4b9bd2,.4,.3),fire:mat(0xe35c43,.45,.25),ambulance:mat(0xe8e9df,.4,.15)
+};
+const cars=[],serviceVehicles=[],debris=[];
+function makeVehicle(kind,x,z,length=7){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(length,2.1,3.1),vehicleMats[kind]||vehicleMats.car);
+ body.position.y=1.7;body.castShadow=true;g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(length*.42,1.6,2.65),vehicleMats.window);
+ cabin.position.set(-.2,3.0,0);g.add(cabin);
+ for(const wx of [-length*.32,length*.32])for(const wz of [-1.35,1.35]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.45,12),mat(0x151b20));
+  wheel.rotation.x=Math.PI/2;wheel.position.set(wx,1,wz);g.add(wheel);
+ }
+ if(kind==='police'||kind==='fire'||kind==='ambulance'){
+  const light=new THREE.Mesh(new THREE.BoxGeometry(1.5,.25,.55),new THREE.MeshBasicMaterial({color:kind==='fire'?0xff493b:0x43cfff}));
+  light.position.y=4;g.add(light);
+ }
+ trafficGroup.add(g);return g;
+}
+for(let i=0;i<14;i++){
+ const v=makeVehicle(i%7===0?'bus':'car',-160+i*23, i%2?5:-5, i%7===0?10:6);
+ v.position.set(-165+i*24,0,i%2?5:-5);
+ cars.push({mesh:v,t:i/14,speed:0.018+Math.random()*.009,lane:i%2?5:-5});
+}
+// A multi-car rail consist. Each carriage follows the same spline with a fixed offset.
+const trainCars=[];
+for(let i=0;i<7;i++){
+ const g=new THREE.Group();
+ const loco=new THREE.Mesh(new THREE.BoxGeometry(i===0?12:10,4,4.2),vehicleMats.train);
+ loco.position.y=17;g.add(loco);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(i===0?8:7,.7,3.6),mat(0x50616a,.4,.4));
+ roof.position.y=19.2;g.add(roof);
+ const band=new THREE.Mesh(new THREE.BoxGeometry(i===0?12:10,.5,4.25),mat(0x4b9fba,.5,.25));
+ band.position.y=16.3;g.add(band);
+ bridgeGroup.add(g);trainCars.push(g);
+}
+let railProgress=0,railMoving=true,trafficEnabled=true,serviceDispatch=false;
+function setRailStatus(){
+ railMoving=bridgeHP>=55;
+ document.querySelector('#railState').textContent=railMoving?'РУХ':'ЗУПИНЕНО';
+ document.querySelector('#railState').style.color=railMoving?'#5af0c0':'#ff8796';
+}
+function dispatchServices(){
+ serviceDispatch=true;
+ document.querySelector('#serviceState').textContent='ВИЇЗД';
+ document.querySelector('#serviceState').style.color='#ffd36c';
+ if(serviceVehicles.length===0){
+  [['fire',-230,95],['ambulance',-245,108],['police',-260,121]].forEach(([kind,x,z])=>{
+   let mesh=makeVehicle(kind,x,z,7);serviceGroup.add(mesh);trafficGroup.remove(mesh);
+   serviceVehicles.push({mesh,progress:0,kind});
+  });
+ }
+ toast('Міські служби прямують до інфраструктурної події');
+}
+function createDebris(span){
+ const shard=new THREE.Mesh(new THREE.BoxGeometry(22,1.4,12),mat(0x64747c,.8,.25));
+ shard.position.copy(span.deck.position);shard.position.y=12;
+ shard.rotation.copy(span.deck.rotation);debrisGroup.add(shard);
+ debris.push({mesh:shard,v:new THREE.Vector3((Math.random()-.5)*3,-2,(Math.random()-.5)*2),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()),age:0});
+ // A brief water splash ring.
+ const splash=new THREE.Mesh(new THREE.TorusGeometry(4,.45,8,28),new THREE.MeshBasicMaterial({color:0x8bd9e8,transparent:true,opacity:.8}));
+ splash.rotation.x=Math.PI/2;splash.position.set(shard.position.x,-.2,0);scene.add(splash);
+ let age=0;const splashTick=()=>{age+=.04;splash.scale.setScalar(1+age*2.5);splash.material.opacity=Math.max(0,.8-age*.7);if(age<1.1)requestAnimationFrame(splashTick);else{scene.remove(splash);splash.geometry.dispose();splash.material.dispose()}};
+ requestAnimationFrame(splashTick);
+}
+const originalDamageBridge=damageBridge;
+damageBridge=function(){
+ const before=spanMeshes.find(x=>!x.collapsed);
+ if(before)createDebris(before);
+ originalDamageBridge();
+ 
+setRailStatus();
+// V3: camera lock and local scenario save/load.
+document.querySelector('#followBtn').onclick=e=>{
+ followCamera=!followCamera;e.target.textContent='Супровід: '+(followCamera?'УВІМК.':'ВИМК.');
+ e.target.classList.toggle('active',followCamera);
+ if(followCamera){controls.target.copy(selectedPoint);setCamera();toast('Камера закріплена за вибраною точкою');}
+ else toast('Вільна камера');
+};
+document.querySelector('#saveBtn').onclick=()=>{
+ const snapshot={version:3,budget,integrity,bridgeHP,blackout,wave,protected,
+  collapsed:spanMeshes.map(s=>!!s.collapsed),trafficEnabled,railMoving,
+  camera:{x:controls.target.x,y:controls.target.y,z:controls.target.z,yaw:controls.yaw,pitch:controls.pitch,dist:controls.dist}};
+ try{localStorage.setItem('strait-command-save-v3',JSON.stringify(snapshot));toast('Сценарій збережено на цьому пристрої');}
+ catch(err){toast('Не вдалося зберегти сценарій у браузері');}
+};
+document.querySelector('#loadBtn').onclick=()=>{
+ let s;try{s=JSON.parse(localStorage.getItem('strait-command-save-v3')||'null')}catch(err){}
+ if(!s||s.version!==3){toast('Збереження v3 не знайдено');return;}
+ budget=Number(s.budget)||0;integrity=Math.max(0,Math.min(100,Number(s.integrity)||0));
+ bridgeHP=Math.max(0,Math.min(100,Number(s.bridgeHP)||0));blackout=Math.max(0,Number(s.blackout)||0);
+ wave=Math.max(1,Number(s.wave)||1);protected=!!s.protected;trafficEnabled=s.trafficEnabled!==false;railMoving=s.railMoving!==false;
+ (s.collapsed||[]).forEach((broken,i)=>{const span=spanMeshes[i];if(!span)return;span.collapsed=!!broken;span.hp=broken?0:100;span.deck.position.y=broken?-18:13;span.deck.rotation.z=broken?.18:0;span.pylon.position.y=broken?-1:5;});
+ if(s.camera){controls.target.set(s.camera.x||0,s.camera.y||0,s.camera.z||0);controls.yaw=Number(s.camera.yaw)||.63;controls.pitch=Number(s.camera.pitch)||.62;controls.dist=Number(s.camera.dist)||220;setCamera();}
+ document.querySelector('#trafficBtn')?.classList.toggle('active',trafficEnabled);
+ updateHUD();setRailStatus();toast('Збережений сценарій завантажено');
+};
+dispatchServices();
+};
+const originalRepair=document.querySelector('#repairBtn').onclick;
+document.querySelector('#repairBtn').onclick=()=>{
+ originalRepair();setRailStatus();
+};
+document.querySelector('#trafficBtn').onclick=e=>{
+ trafficEnabled=!trafficEnabled;e.target.textContent='Трафік: '+(trafficEnabled?'УВІМК.':'ВИМК.');
+ e.target.classList.toggle('active',!trafficEnabled);toast(trafficEnabled?'Міський трафік відновлено':'Міський трафік призупинено');
+};
+document.querySelector('#eventBtn').onclick=()=>{damageBridge();toast('Навчальна подія: пошкодження транспортного вузла')};
+function updateStageTwo(dt){
+ if(trafficEnabled){
+  cars.forEach(c=>{c.t=(c.t+c.speed*dt)%1;let x=-165+c.t*330;c.mesh.position.x=x;c.mesh.position.z=c.lane;});
+ }
+ if(railMoving){
+  railProgress=(railProgress+dt*.035)%1;
+  trainCars.forEach((g,i)=>{let x=-168+((railProgress*360-i*17+3600)%360);g.position.set(x,0,-6);});
+ }
+ if(serviceDispatch){
+  serviceVehicles.forEach((v,i)=>{
+   v.progress=Math.min(1,v.progress+dt*.025);
+   v.mesh.position.set(-245+v.progress*185,0,105-i*9-v.progress*90);
+  });
+  if(serviceVehicles.length&&serviceVehicles.every(v=>v.progress>=1)){
+   serviceDispatch=false;document.querySelector('#serviceState').textContent='НА МІСЦІ';
+  }
+ }
+ debris.forEach((d,i)=>{
+  d.age+=dt;d.v.y-=18*dt;d.mesh.position.addScaledVector(d.v,dt);
+  d.mesh.rotation.x+=d.spin.x*dt;d.mesh.rotation.z+=d.spin.z*dt;
+  if(d.mesh.position.y<0){d.mesh.position.y=0;d.v.set(0,0,0);d.mesh.rotation.x*=.96;d.mesh.rotation.z*=.96}
+ });
+}
+setRailStatus();
+
+function setCamera(){let cp=Math.cos(controls.pitch);camera.position.set(controls.target.x+Math.sin(controls.yaw)*cp*controls.dist,controls.target.y+Math.sin(controls.pitch)*controls.dist,controls.target.z+Math.cos(controls.yaw)*cp*controls.dist);camera.lookAt(controls.target)}
+setCamera();
+canvas.addEventListener('pointerdown',e=>{controls.drag=true;controls.lastX=e.clientX;controls.lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!controls.drag)return;let dx=e.clientX-controls.lastX,dy=e.clientY-controls.lastY;controls.lastX=e.clientX;controls.lastY=e.clientY;controls.yaw-=dx*.004;controls.pitch=Math.max(.18,Math.min(1.25,controls.pitch+dy*.003));setCamera()});
+canvas.addEventListener('pointerup',e=>{if(Math.abs(e.clientX-controls.lastX)+Math.abs(e.clientY-controls.lastY)<5){pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);let hits=raycaster.intersectObjects(scene.children,true);if(hits.length){let p=hits[0].point;selectedPoint.copy(p);controls.target.lerp(p,.35);setCamera();selectObject({name:'Об’єкт інфраструктури',info:'Координати сцени: '+p.x.toFixed(1)+', '+p.z.toFixed(1)+'. Стан: у межах сценарію.'})}}controls.drag=false});
+canvas.addEventListener('wheel',e=>{controls.dist=Math.max(70,Math.min(390,controls.dist+e.deltaY*.16));setCamera()},{passive:true});
+let pinch=null;canvas.addEventListener('touchstart',e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});canvas.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinch){let d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);controls.dist=Math.max(70,Math.min(390,controls.dist*pinch/d));pinch=d;setCamera()}},{passive:true});canvas.addEventListener('touchend',()=>pinch=null);
+let clock=new THREE.Clock(),elapsed=0;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);if(followCamera){controls.target.lerp(selectedPoint,Math.min(1,dt*4));setCamera()}if(!paused){elapsed+=dt;updateStageTwo(dt);targets.forEach((t,i)=>{if(!t.alive)return;t.phase+=dt*t.speed;t.mesh.position.x+=dt*7;t.mesh.position.z+=Math.sin(t.phase)*dt*5;t.mesh.position.y=62+Math.sin(t.phase*1.6)*7;if(t.mesh.position.x>270){t.mesh.position.x=-270;t.mesh.position.z=-130+Math.random()*260}});waterMat.color.setHSL(.54,.48,.22+Math.sin(elapsed*.3)*.015);if(elapsed>50&&Math.floor(elapsed)%50===0&&Math.floor(elapsed)!==animate.lastEvent){animate.lastEvent=Math.floor(elapsed);if(!protected){damageBridge();integrity=Math.max(0,integrity-1);updateHUD()}}}renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+updateHUD();
+toast('Симулятор готовий · оберіть сценарій');
+</script>
+</body></html>
